@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Автопост · Инциденты</title><link rel="stylesheet" href="/style.css">
+  <script defer src="/desk.js"></script>
+</head>
+<body th:attr="data-revision=${revision.changeId},data-last=${revision.lastId},data-id=${selected?.id}">
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 13h16M4 7h16M7 19v2m10-2v2M8 16h1m6 0h1"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="accident" viewBox="0 0 24 24"><path d="M10 4 2 18q-1 2 2 2h16q3 0 2-2L14 4q-2-3-4 0zM12 9v4m0 3v.4"/></symbol>
+ <symbol id="hard_braking" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M4 5a11 11 0 0 0 0 14M20 5a11 11 0 0 1 0 14M12 9v3m0 3v.2"/></symbol>
+ <symbol id="passenger_fall" viewBox="0 0 24 24"><circle cx="17.5" cy="5" r="2"/><path d="m5 4 5 5 5-1-5 7-5-3-3 3m8 0 5 2 5-1m-6-7 3 4 4-2M3 21h18"/></symbol>
+ <symbol id="button" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 1 1 12 0v6l2 1H4zM10 21h4M3 4 1.8 7M21 4l1.2 3"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+ <symbol id="clip" viewBox="0 0 24 24"><path d="m9 12 6-6a3 3 0 1 1 4 4L9 20a5 5 0 0 1-7-7L13 2m4 10-7 7"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+ <symbol id="radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/></symbol>
+</svg>
+<header><div class="wrap top">
+ <a href="/" class="brand"><svg><use href="#bus"/></svg>Автопост</a>
+ <div class="role">Пульт диспетчера</div>
+ <div class="right"><span class="live" id="live">На связи</span><span class="demo">Учебный режим</span></div>
+</div></header>
+<main class="wrap">
+ <div class="heading"><div><h1>Журнал инцидентов</h1><p class="muted">Автобусный парк № 3 <span>·</span> Набережные Челны</p></div>
+ <button class="primary" id="simulate"><svg><use href="#plus"/></svg>Подать сигнал</button></div>
+ <div id="notice" role="status" th:hidden="${notice==null}"><span id="noticeText" th:text="${notice}"></span><a id="openNew" href="/" hidden>Открыть</a><button type="button" class="dismiss" aria-label="Скрыть">×</button></div>
+ <div class="layout">
+ <section class="queue box" aria-label="Список инцидентов">
+  <div class="filter">
+   <nav id="filters"><button data-state="" class="chosen">Все <b id="total" th:text="${alerts.size}"></b></button><button data-state="new">Новые <b id="fresh"></b></button>
+   <button data-state="in_progress">В работе</button><button data-state="resolved">Закрытые</button></nav>
+   <div class="finder"><svg><use href="#search"/></svg><input id="find" type="search" placeholder="Автобус, событие или адрес" aria-label="Поиск по инцидентам"></div>
+  </div>
+  <div id="rows">
+    <a th:each="r:${alerts}" class="row" th:classappend="${r.id==selected?.id ? 'active' : ''}"
+       th:href="@{/(id=${r.id})}" th:attr="data-state=${r.status.code()},data-key=${r.id}">
+      <div class="rowline"><span class="mini" th:classappend="${r.type.code()}"><svg><use th:attr="href=${'#'+r.type.code()}"/></svg></span>
+       <div class="rowbody"><div class="rowtop"><strong th:text="${r.type.label}"></strong><time th:text="${#temporals.format(r.timestamp,'HH:mm')}"></time></div>
+        <div class="ellipsis address" th:text="${r.location}"></div>
+        <div class="rowbase"><span th:text="|Автобус № ${r.busId}|"></span><span class="status" th:classappend="${r.status.code()}" th:text="${r.status.label}"></span></div>
+       </div>
+      </div>
+    </a>
+  </div>
+  <p id="empty" class="muted" hidden>По этому запросу инцидентов нет.</p>
+ </section>
+ <div class="box nothing" th:if="${selected==null}">Нажмите «Подать сигнал», чтобы создать первый инцидент.</div>
+ <article class="box card" id="card" th:if="${selected!=null}" th:with="a=${selected}, state=${selected.status.code()}">
+   <div class="intro">
+    <div class="cardline"><small class="number" th:text="|Инцидент № ${a.id}|"></small>
+    <span class="status" th:classappend="${state}" th:text="${a.status.label}"></span>
+    <time><svg><use href="#clock"/></svg><span th:text="${#temporals.format(a.timestamp,'dd.MM.yyyy · HH:mm')}"></span> МСК</time></div>
+    <h2 th:text="${a.type.label}"></h2>
+    <div class="place"><svg><use href="#pin"/></svg><span th:text="${a.location}"></span></div>
+    <div class="pair">
+     <div><svg><use href="#bus"/></svg><div><small>Автобус</small><strong th:text="|№ ${a.bus.id} · ${a.bus.model}|"></strong></div></div>
+     <div><svg><use href="#radio"/></svg><div><small>Источник сигнала</small><strong th:text="${a.sensorName()}"></strong></div></div>
+    </div>
+    <p class="description" th:text="${a.description.isBlank()?'Дополнительного описания нет.':a.description}"></p>
+   </div>
+   <section class="workflow" th:if="${state!='resolved'}">
+    <form id="assign" class="assign">
+     <label>Ответственный сотрудник
+       <select name="userId" required><option value="">Выберите сотрудника</option>
+       <option th:each="u:${operators}" th:value="${u.id}" th:text="${u.name}" th:selected="${a.assignedTo?.id==u.id}"></option></select>
+     </label>
+     <button type="submit" th:class="${a.assignedTo==null?'primary':'secondary'}" th:text="${a.assignedTo==null?'Назначить':'Переназначить'}"></button>
+    </form>
+    <div class="action" th:if="${state=='new' and a.assignedTo!=null}"><span>Ответственный назначен</span><button class="primary" id="take">Взять в работу <svg><use href="#arrow"/></svg></button></div>
+    <div class="action" th:if="${state=='in_progress'}"><span>Приложите материалы до закрытия.</span><button class="primary" id="finish">Закрыть инцидент</button></div>
+   </section>
+   <section class="resolved-area" th:if="${state=='resolved'}">
+    <div class="spread"><h3>Инцидент закрыт</h3><span th:text="${#temporals.format(a.resolvedAt,'dd.MM.yyyy · HH:mm')}"></span></div>
+    <p th:text="${a.resolution}"></p>
+    <p class="owner" th:text="|Ответственный — ${a.assignedTo.name}|"></p>
+    <div class="spread"><a class="primary" th:href="${a.reportUrl}" target="_blank" rel="noopener">Открыть акт PDF <svg><use href="#arrow"/></svg></a>
+    <a class="link" th:href="${a.reportUrl+'?download=true'}">Скачать акт</a></div>
+   </section>
+   <section id="materials">
+     <div class="spread"><h3>Фото и видео <span class="count" th:text="${a.media.size}"></span></h3>
+     <form th:if="${state!='resolved'}" th:action="@{/incidents/{id}/photos(id=${a.id})}" method="post" enctype="multipart/form-data" id="upload">
+       <label class="picker"><svg><use href="#clip"/></svg>Выбрать файлы<input type="file" name="file" id="files" accept="image/jpeg,image/png,video/mp4,video/webm" multiple required></label>
+       <button class="secondary" id="uploadButton">Прикрепить</button>
+     </form></div>
+     <div class="muted" id="fileStatus" th:text="${state!='resolved'?'JPEG, PNG, MP4 или WebM · до 20 МБ на файл':(a.media.isEmpty()?'Нет приложенных материалов.':'')}"></div>
+     <div class="gallery" th:unless="${a.media.isEmpty()}">
+       <figure th:each="m:${a.media}">
+        <a th:unless="${m.video()}" th:href="${m.url}" target="_blank" rel="noopener"><img th:src="${m.url}" th:alt="${m.name}"></a>
+        <video th:if="${m.video()}" th:src="${m.url}" controls preload="metadata"></video>
+        <figcaption class="ellipsis"><a th:href="${m.url}" th:text="${m.name}" target="_blank" rel="noopener"></a></figcaption>
+       </figure>
+     </div>
+   </section>
+   <section class="history"><h3>История действий</h3>
+    <ol><li th:each="h:${a.history}"><time th:text="${#temporals.format(h.timestamp,'dd.MM · HH:mm:ss')}"></time><span th:text="${h.text}"></span></li></ol>
+   </section>
+ </article>
+ </div>
+</main>
+<dialog id="signalDialog"><form id="signal">
+ <div class="spread"><h2>Подать сигнал</h2><button class="x" type="button" data-close aria-label="Закрыть">×</button></div>
+ <p class="muted">Имитируйте сообщение с борта автобуса. Время подставится автоматически.</p>
+ <div class="fields">
+ <label>Автобус<select name="busId" required><option th:each="b:${buses}" th:value="${b.id}" th:text="|№ ${b.id} · ${b.model}|"></option></select></label>
+ <label>Тип события<select name="type" id="kind"><option value="hard_braking">Резкое торможение</option><option value="accident">ДТП</option><option value="passenger_fall">Падение пассажира</option><option value="button">Экстренный вызов</option></select></label></div>
+ <label>Источник сигнала<select name="source" id="source"><option value="accelerometer">Акселерометр</option><option value="camera">Камера салона</option><option value="button">Кнопка экстренного вызова</option></select></label>
+ <label>Место события<input name="location" maxlength="180" required value="Остановка «Центр»"></label>
+ <label>Описание<textarea rows="3" maxlength="1200" name="description" id="description">Датчик зафиксировал резкое снижение скорости.</textarea></label>
+ <p class="error" role="alert"></p>
+ <div class="controls"><button type="button" class="secondary" data-close>Отмена</button><button class="primary">Отправить сигнал</button></div>
+</form></dialog>
+<dialog id="closeDialog"><form id="resolve">
+ <div class="spread"><h2>Закрытие инцидента</h2><button class="x" type="button" data-close aria-label="Закрыть">×</button></div>
+ <p class="muted">Фотографии и видео сохранены в карточке. После закрытия редактирование будет недоступно.</p>
+ <label>Что удалось выяснить и сделать?<textarea name="resolution" rows="4" maxlength="1200" required placeholder="Укажите результат проверки и принятые меры"></textarea></label>
+ <p class="error" role="alert"></p>
+ <div class="controls"><button class="secondary" type="button" data-close>Отмена</button><button class="primary">Закрыть и создать акт</button></div>
+</form></dialog>
+</body></html>

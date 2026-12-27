@@ -1,0 +1,53 @@
+@host = http://127.0.0.1:8080
+# Замените 5 на id из ответа первого запроса
+@id = 5
+
+### 1. Передать сигнал
+POST {{host}}/api/incidents
+Content-Type: application/json
+
+{
+  "busId": 101,
+  "type": "hard_braking",
+  "location": "Остановка «Центр»",
+  "description": "Скорость резко снизилась перед остановкой.",
+  "source": "accelerometer"
+}
+
+### 2. Найти новые инциденты
+GET {{host}}/api/incidents?status=new
+
+### 3. Назначить сотрудника
+PUT {{host}}/api/incidents/{{id}}/assign
+Content-Type: application/json
+
+{"userId":1}
+
+### 4. Начать обработку
+PUT {{host}}/api/incidents/{{id}}/status_change
+Content-Type: application/json
+
+{"status":"in_progress"}
+
+### 5. Приложить тестовый график
+POST {{host}}/api/incidents/{{id}}/photos
+Content-Type: multipart/form-data; boundary=AvtopostFile
+
+--AvtopostFile
+Content-Disposition: form-data; name="file"; filename="signal.png"
+Content-Type: image/png
+
+< ./signal.png
+--AvtopostFile--
+
+### 6. Закрыть инцидент
+PUT {{host}}/api/incidents/{{id}}/status_change
+Content-Type: application/json
+
+{"status":"resolved","resolution":"Водитель подтвердил торможение перед препятствием. Пострадавших нет."}
+
+### 7. Проверить историю действий
+GET {{host}}/api/incidents/{{id}}
+
+### 8. Открыть итоговый PDF
+GET {{host}}/api/incidents/{{id}}/report.pdf
